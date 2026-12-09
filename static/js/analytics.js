@@ -4,8 +4,8 @@
 //   member_booking_click       Member Booking links (existing members booking the bay)
 //   directions_click           Get Directions / Apple Maps
 //   google_reviews_click       Read All on Google / Leave a Review
-//   free_visit_text_click      Text Us for a free session (sms: links)
-//   free_visit_email_click     Email about a free session
+//   free_visit_text_click      text us to book a free 30-minute visit (any sms: link)
+//   free_visit_email_click     email about a free visit
 //   gift_card_click            any link to the Trackman gift card page
 //   try_it_free_click          Try It Free buttons (hero and the phone sticky bar)
 //   updates_signup             the Get Updates form was sent (fired from site.js)
@@ -17,7 +17,7 @@ document.addEventListener('click', (e) => {
     let name = null;
     if (url.protocol === 'sms:') {
         name = 'free_visit_text_click';
-    } else if (url.protocol === 'mailto:' && /free session/i.test(decodeURIComponent(url.search))) {
+    } else if (url.protocol === 'mailto:' && /free (session|30-minute visit|visit)/i.test(decodeURIComponent(url.search))) {
         name = 'free_visit_email_click';
     } else if (url.hostname === location.hostname && url.hash === '#try') {
         name = 'try_it_free_click';

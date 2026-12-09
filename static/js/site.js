@@ -140,7 +140,7 @@
             const el = e.target;
             const target = parseInt(el.dataset.count, 10);
             const suffix = el.dataset.suffix || '';
-            if (!Number.isNaN(target) && !reduceMotion) {
+            if (!Number.isNaN(target) && !reduceMotion && !matchMedia('(max-width: 559px)').matches) { // phones: no count-up
                 const t0 = performance.now();
                 const step = (now) => {
                     const p = Math.min((now - t0) / 1600, 1);
