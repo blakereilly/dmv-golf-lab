@@ -46,12 +46,18 @@
         .day.empty .day-body { padding: 0.55rem 0.8rem; color: var(--text-3); font-size: 0.85rem; }
         .day.past { opacity: 0.6; }
 
-        .lesson { padding: 0.55rem 0.65rem; border-radius: 8px; background: var(--ink-3); border-left: 3px solid var(--blue); }
+        .lesson { display: block; width: 100%; text-align: left; padding: 0.55rem 0.65rem; border-radius: 8px; background: var(--ink-3); border-left: 3px solid var(--blue); cursor: pointer; transition: background 0.2s; }
+        .lesson:hover { background: var(--ink-4); }
+        .lesson .top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+        .lesson .chev { color: var(--text-2); font-size: 1rem; transition: transform 0.2s; }
+        .lesson.open .chev { transform: rotate(180deg); }
         .lesson .t { font-family: var(--f-mono); font-size: 0.74rem; letter-spacing: 0.02em; color: var(--blue-hi); }
         .lesson .n { margin-top: 0.15rem; font-weight: 600; font-size: 0.95rem; line-height: 1.3; }
-        .lesson .c { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; margin-top: 0.25rem; font-size: 0.82rem; }
-        .lesson .c a { color: var(--text-2); }
-        .lesson .c a:hover { color: var(--blue-hi); }
+        .lesson .c { display: none; gap: 0.4rem; margin-top: 0.6rem; }
+        .lesson.open .c { display: grid; }
+        .lesson .c a { display: flex; align-items: center; justify-content: center; height: 46px; border-radius: 9px; background: var(--blue); color: #fff; font-family: var(--f-display); font-weight: 600; font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; }
+        .lesson .c a + a { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--text); }
+        .lesson .c .none { color: var(--text-3); font-size: 0.85rem; }
         .lesson.cancelled { border-left-color: var(--text-3); background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
         .lesson.cancelled .t, .lesson.cancelled .n { color: var(--text-3); text-decoration: line-through; }
         .lesson .tag { display: inline-block; margin-top: 0.25rem; font-family: var(--f-mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: #ff9d9d; }
@@ -169,14 +175,17 @@
             const live = list.filter((l) => l.status !== 'cancelled').length;
             const head = '<div class="day-head"><span class="day-name">' + esc(k === today ? 'Today' : fmtDay(k, { weekday: 'short' })) + '</span>' +
                 '<span class="day-date">' + esc(fmtDay(k, { month: 'short', day: 'numeric' })) + '</span>' +
-                (list.length ? '<span class="day-count">' + live + ' lesson' + (live === 1 ? '' : 's') + '</span>' : '') + '</div>';
+                (list.length ? '<span class="day-count">' + (live ? live + ' lesson' + (live === 1 ? '' : 's') : 'Cancelled') + '</span>' : '') + '</div>';
             const body = list.length ? list.map((l) => {
                 const cancelled = l.status === 'cancelled';
                 const tel = (l.student_phone || '').replace(/[^\d+]/g, '');
-                const contact = cancelled ? '' : '<div class="c">' +
-                    (tel ? '<a href="sms:' + esc(tel) + '">Text</a><a href="tel:' + esc(tel) + '">Call</a>' : '') +
-                    (l.student_email ? '<a href="mailto:' + esc(l.student_email) + '">Email</a>' : '') + '</div>';
-                return '<div class="lesson' + (cancelled ? ' cancelled' : '') + '"><div class="t">' + esc(timeRange(l.start, l.end)) + '</div>' +
+                const links = (tel ? '<a href="sms:' + esc(tel) + '">Text</a><a href="tel:' + esc(tel) + '">Call</a>' : '') +
+                    (l.student_email ? '<a href="mailto:' + esc(l.student_email) + '">Email</a>' : '');
+                const contact = cancelled ? '' : '<div class="c">' + (links || '<span class="none">No contact details from Trackman.</span>') + '</div>';
+                const isOpen = !cancelled && String(l.booking_id) === openId;
+                return '<div class="lesson' + (cancelled ? ' cancelled' : '') + (isOpen ? ' open' : '') + '" data-id="' + esc(l.booking_id) + '"' +
+                    (cancelled ? '' : ' role="button" tabindex="0" aria-expanded="' + isOpen + '"') + '>' +
+                    '<div class="top"><span class="t">' + esc(timeRange(l.start, l.end)) + '</span>' + (cancelled ? '' : '<span class="chev" aria-hidden="true">&#9662;</span>') + '</div>' +
                     '<div class="n">' + esc(l.student_name || 'Student') + '</div>' + contact +
                     (cancelled ? '<span class="tag">Cancelled</span>' : '') + '</div>';
             }).join('') : 'No lessons';
@@ -184,6 +193,25 @@
         }).join('');
         $('foot').textContent = 'Updated ' + fmtTime.format(new Date()) + ' · refreshes every 2 minutes';
     }
+
+    let openId = null;
+    const toggle = (card) => {
+        if (!card || card.classList.contains('cancelled')) return;
+        const id = card.dataset.id;
+        openId = openId === id ? null : id;
+        document.querySelectorAll('.lesson[role="button"]').forEach((el) => {
+            const on = el.dataset.id === openId;
+            el.classList.toggle('open', on);
+            el.setAttribute('aria-expanded', on);
+        });
+    };
+    $('week').addEventListener('click', (e) => {
+        if (e.target.closest('.c a')) return; // let Text / Call / Email work normally
+        toggle(e.target.closest('.lesson'));
+    });
+    $('week').addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('lesson')) { e.preventDefault(); toggle(e.target); }
+    });
 
     let loading = false;
     async function load() {
