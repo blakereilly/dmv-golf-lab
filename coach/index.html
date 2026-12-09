@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" href="/static/img/favicon.ico?v=2" sizes="48x48">
+    <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg?v=2">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/img/apple-touch-icon.png?v=2">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#04060a">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Lesson Calendar | Capital Golf Labs</title>
+    <!-- Private page for the coach: not linked anywhere, not indexed, no analytics.
+         Lessons come from waiver.capitalgolflabs.com/api/lessons and only load with the coach key
+         (open capitalgolflabs.com/coach/#k=<key> once; the key is then remembered on that device). -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap">
+    <link rel="stylesheet" href="/static/css/style.css?v=202611211130">
+    <style>
+        body { min-height: 100vh; }
+        .cal { width: min(1200px, 100% - 2 * var(--gutter)); margin: 0 auto; padding: 1.4rem 0 3rem; }
+
+        .cal-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--line); }
+        .cal-top img { height: 26px; width: auto; }
+        .cal-top .mono { color: var(--text-3); font-size: 0.66rem; }
+
+        .cal-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin: 1.6rem 0 1.2rem; }
+        .cal-head h1 { font-size: clamp(1.7rem, 4vw, 2.4rem); letter-spacing: -0.03em; }
+        .cal-sub { margin-top: 0.4rem; color: var(--text-2); font-size: 0.95rem; }
+        .cal-sub b { color: var(--text); font-weight: 600; }
+        .cal-nav { display: flex; gap: 0.4rem; }
+        .cal-nav button { height: 40px; min-width: 40px; padding: 0 0.9rem; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--line-2); font-family: var(--f-display); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
+        .cal-nav button:hover { background: var(--blue-soft); box-shadow: inset 0 0 0 1px rgba(111, 151, 255, 0.55); }
+
+        /* Week grid (desktop): seven columns. Phones: a compact agenda (empty days shrink to one line). */
+        .week { display: grid; gap: 0.5rem; }
+        .day { border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.02); }
+        .day-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--line); }
+        .day-name { font-family: var(--f-mono); font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-2); }
+        .day-date { font-family: var(--f-display); font-weight: 600; font-size: 1.05rem; }
+        .day-count { font-family: var(--f-mono); font-size: 0.66rem; color: var(--text-3); }
+        .day.today { border-color: rgba(111, 151, 255, 0.55); background: rgba(47, 107, 255, 0.06); }
+        .day.today .day-name { color: var(--blue-hi); }
+        .day-body { display: grid; gap: 0.4rem; padding: 0.5rem; }
+        .day.empty .day-body { padding: 0.55rem 0.8rem; color: var(--text-3); font-size: 0.85rem; }
+        .day.past { opacity: 0.6; }
+
+        .lesson { padding: 0.55rem 0.65rem; border-radius: 8px; background: var(--ink-3); border-left: 3px solid var(--blue); }
+        .lesson .t { font-family: var(--f-mono); font-size: 0.74rem; letter-spacing: 0.02em; color: var(--blue-hi); }
+        .lesson .n { margin-top: 0.15rem; font-weight: 600; font-size: 0.95rem; line-height: 1.3; }
+        .lesson .c { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; margin-top: 0.25rem; font-size: 0.82rem; }
+        .lesson .c a { color: var(--text-2); }
+        .lesson .c a:hover { color: var(--blue-hi); }
+        .lesson.cancelled { border-left-color: var(--text-3); background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+        .lesson.cancelled .t, .lesson.cancelled .n { color: var(--text-3); text-decoration: line-through; }
+        .lesson .tag { display: inline-block; margin-top: 0.25rem; font-family: var(--f-mono); font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: #ff9d9d; }
+
+        .cal-foot { margin-top: 1rem; font-family: var(--f-mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+        .cal-msg { margin-top: 2rem; padding: 1.4rem; border: 1px solid var(--line-2); border-radius: 14px; max-width: 460px; }
+        .cal-msg h2 { font-size: 1.3rem; }
+        .cal-msg p { margin-top: 0.5rem; color: var(--text-2); font-size: 0.95rem; }
+        .cal-msg form { display: flex; gap: 0.5rem; margin-top: 1rem; }
+        .cal-msg input { flex: 1; min-width: 0; height: 46px; padding: 0 0.9rem; border-radius: 9px; border: 1px solid var(--line-2); background: var(--ink-0); color: var(--text); font: inherit; }
+        .cal-msg .btn { --h: 46px; }
+
+        @media (min-width: 900px) {
+            .week { grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: stretch; }
+            .day { min-height: 180px; display: flex; flex-direction: column; }
+            .day-head { flex-direction: column; align-items: flex-start; gap: 0.1rem; }
+            .day-count { display: none; }
+            .day.empty .day-body { font-size: 0.8rem; }
+        }
+        @media (max-width: 899px) {
+            .day.empty { display: flex; align-items: baseline; justify-content: space-between; }
+            .day.empty .day-head { border-bottom: 0; flex: 1; justify-content: flex-start; gap: 0.6rem; padding: 0.45rem 0.8rem; }
+            .day.empty .day-body { padding: 0.45rem 0.8rem; font-size: 0.8rem; }
+            .day-head { justify-content: flex-start; gap: 0.6rem; }
+            .day-count { margin-left: auto; }
+        }
+    </style>
+</head>
+<body data-page="coach">
+
+<main class="cal">
+    <div class="cal-top">
+        <img src="/static/img/logo/cgl-logo-line.svg" alt="Capital Golf Labs" width="213" height="34">
+        <span class="mono">Coach view · Private</span>
+    </div>
+
+    <div class="cal-head">
+        <div>
+            <h1>Lesson Calendar</h1>
+            <p class="cal-sub" id="sub">Loading…</p>
+        </div>
+        <div class="cal-nav">
+            <button type="button" id="prev" aria-label="Previous week">&larr;</button>
+            <button type="button" id="today">This Week</button>
+            <button type="button" id="next" aria-label="Next week">&rarr;</button>
+        </div>
+    </div>
+
+    <div class="week" id="week" aria-live="polite"></div>
+    <div id="msg"></div>
+    <p class="cal-foot" id="foot"></p>
+</main>
+
+<script>
+(() => {
+    const API = new URLSearchParams(location.search).get('api') || 'https://waiver.capitalgolflabs.com';
+    const STORE = 'cgl-coach-key';
+    const TZ = 'America/New_York';
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    // The key arrives once in the link (#k=...), then lives in this browser only.
+    let key = '';
+    try { key = localStorage.getItem(STORE) || ''; } catch (e) { /* private mode */ }
+    const fromHash = /[#&]k=([A-Za-z0-9]+)/.exec(location.hash);
+    if (fromHash) {
+        key = fromHash[1];
+        try { localStorage.setItem(STORE, key); } catch (e) { /* private mode */ }
+        history.replaceState(null, '', location.pathname + location.search);
+    }
+
+    // Dates are handled as Eastern-time calendar days (YYYY-MM-DD strings).
+    const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+    const dayKey = (d) => ymd.format(d);
+    const addDays = (k, n) => new Date(Date.parse(k + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+    const weekStart = (k) => addDays(k, -((new Date(k + 'T12:00:00Z').getUTCDay() + 6) % 7)); // Monday
+    const fmtDay = (k, opts) => new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: 'UTC' }, opts)).format(new Date(k + 'T12:00:00Z'));
+    const fmtTime = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+    const timeRange = (a, b) => {
+        const s = fmtTime.format(new Date(a)), e = b ? fmtTime.format(new Date(b)) : '';
+        const sameHalf = e && s.slice(-2) === e.slice(-2);
+        return (sameHalf ? s.slice(0, -3) : s) + (e ? '–' + e : '');
+    };
+
+    const today = dayKey(new Date());
+    let start = weekStart(today);
+
+    function showKeyForm(text) {
+        $('week').innerHTML = '';
+        $('sub').textContent = 'Private calendar';
+        $('foot').textContent = '';
+        $('msg').innerHTML = '<div class="cal-msg"><h2>Enter the coach key</h2><p>' + esc(text) + '</p>' +
+            '<form id="keyform"><input id="keyinput" type="password" autocomplete="off" placeholder="Coach key" aria-label="Coach key"><button class="btn btn-primary" type="submit">Open</button></form></div>';
+        $('keyform').addEventListener('submit', (e) => {
+            e.preventDefault();
+            key = $('keyinput').value.trim();
+            try { localStorage.setItem(STORE, key); } catch (err) { /* private mode */ }
+            load();
+        });
+    }
+
+    function render(lessons) {
+        $('msg').innerHTML = '';
+        const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+        const byDay = {};
+        lessons.forEach((l) => { (byDay[dayKey(new Date(l.start))] = byDay[dayKey(new Date(l.start))] || []).push(l); });
+        const active = lessons.filter((l) => l.status !== 'cancelled' && days.indexOf(dayKey(new Date(l.start))) >= 0);
+
+        $('sub').innerHTML = esc(fmtDay(days[0], { month: 'short', day: 'numeric' }) + ' – ' + fmtDay(days[6], { month: 'short', day: 'numeric', year: 'numeric' })) +
+            ' · <b>' + active.length + ' lesson' + (active.length === 1 ? '' : 's') + '</b>';
+
+        $('week').innerHTML = days.map((k) => {
+            const list = (byDay[k] || []).sort((a, b) => a.start.localeCompare(b.start));
+            const cls = ['day', list.length ? '' : 'empty', k === today ? 'today' : '', k < today ? 'past' : ''].join(' ');
+            const live = list.filter((l) => l.status !== 'cancelled').length;
+            const head = '<div class="day-head"><span class="day-name">' + esc(k === today ? 'Today' : fmtDay(k, { weekday: 'short' })) + '</span>' +
+                '<span class="day-date">' + esc(fmtDay(k, { month: 'short', day: 'numeric' })) + '</span>' +
+                (list.length ? '<span class="day-count">' + live + ' lesson' + (live === 1 ? '' : 's') + '</span>' : '') + '</div>';
+            const body = list.length ? list.map((l) => {
+                const cancelled = l.status === 'cancelled';
+                const tel = (l.student_phone || '').replace(/[^\d+]/g, '');
+                const contact = cancelled ? '' : '<div class="c">' +
+                    (tel ? '<a href="sms:' + esc(tel) + '">Text</a><a href="tel:' + esc(tel) + '">Call</a>' : '') +
+                    (l.student_email ? '<a href="mailto:' + esc(l.student_email) + '">Email</a>' : '') + '</div>';
+                return '<div class="lesson' + (cancelled ? ' cancelled' : '') + '"><div class="t">' + esc(timeRange(l.start, l.end)) + '</div>' +
+                    '<div class="n">' + esc(l.student_name || 'Student') + '</div>' + contact +
+                    (cancelled ? '<span class="tag">Cancelled</span>' : '') + '</div>';
+            }).join('') : 'No lessons';
+            return '<section class="' + cls + '">' + head + '<div class="day-body">' + body + '</div></section>';
+        }).join('');
+        $('foot').textContent = 'Updated ' + fmtTime.format(new Date()) + ' · refreshes every 2 minutes';
+    }
+
+    let loading = false;
+    async function load() {
+        if (!key) { showKeyForm('Open the link you were sent, or paste the key below.'); return; }
+        if (loading) return;
+        loading = true;
+        try {
+            const r = await fetch(API + '/api/lessons?from=' + start + '&days=7', { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' });
+            if (r.status === 401) {
+                try { localStorage.removeItem(STORE); } catch (e) { /* private mode */ }
+                key = '';
+                showKeyForm("That key didn't work. Check the link you were sent.");
+                return;
+            }
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            render((await r.json()).lessons || []);
+        } catch (e) {
+            $('foot').textContent = "Couldn't load lessons. Retrying shortly.";
+        } finally {
+            loading = false;
+        }
+    }
+
+    $('prev').addEventListener('click', () => { start = addDays(start, -7); load(); });
+    $('next').addEventListener('click', () => { start = addDays(start, 7); load(); });
+    $('today').addEventListener('click', () => { start = weekStart(today); load(); });
+    setInterval(load, 120000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+    load();
+})();
+</script>
+</body>
+</html>

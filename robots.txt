@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /membership.html
+Disallow: /coach/
 
 Sitemap: https://capitalgolflabs.com/sitemap.xml
