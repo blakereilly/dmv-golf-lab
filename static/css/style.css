@@ -1498,6 +1498,22 @@ html.landing { scroll-behavior: auto; }
     .join-proof-cards { grid-template-columns: 1fr 1fr; }
 }
 
+/* Plans: three cards (Signature, Unlimited, Session Pack). The Unlimited card has no per-hour line,
+   so its hours band gets that line's space and the bands line up side by side. */
+@media (min-width: 860px) {
+    .plan-price + .plan-hours { margin-top: calc(1.4rem + 0.7rem + 0.92rem * 1.65); }
+}
+/* Tablets / small laptops: two across, the third card centered under them at the same width */
+@media (min-width: 860px) and (max-width: 1099px) {
+    .member-grid > article.plan:nth-of-type(3) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 0.6rem); }
+    .join-grid > article.plan:nth-of-type(3) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 0.7rem); }
+}
+/* Desktop: all three in a row */
+@media (min-width: 1100px) {
+    .member-grid, .join-grid { grid-template-columns: repeat(3, 1fr); }
+    .join-grid { max-width: none; }
+}
+
 /* Small laptops: five nav links + two buttons need a tighter fit */
 @media (min-width: 960px) and (max-width: 1139px) {
     .nav-inner { gap: 1rem; }
