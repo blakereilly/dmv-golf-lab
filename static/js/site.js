@@ -361,7 +361,8 @@
             d.reviews.slice(0, 2).forEach((r) => list.append(reviewCard(r)));
             const link = $('[data-rv="url"]', joinProof);
             if (d.url) link.href = d.url; else link.hidden = true;
-            $('[data-rv="summary"]', joinProof).textContent = `${Number(d.rating || 5).toFixed(1)} on Google · ${countText(d)}`;
+            const sum = $('[data-rv="summary"]', joinProof);
+            if (sum) sum.textContent = `${Number(d.rating || 5).toFixed(1)} on Google · ${countText(d)}`;
             joinProof.hidden = false;
         };
 
